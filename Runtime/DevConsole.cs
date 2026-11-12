@@ -9,6 +9,7 @@ namespace TentmanStudios.DevConsole {
     public static class DevConsole {
         private static readonly List<ITargetResolver> CustomResolvers = new();
         private static CommandExecutor executor;
+        private static SuggestionEngine suggestions;
 
         /// <summary>
         /// Messages that are not Unity log lines: results of coroutine and Task commands.
@@ -22,6 +23,14 @@ namespace TentmanStudios.DevConsole {
         /// </summary>
         public static CommandResult Execute(string line) {
             return Executor.Execute(line);
+        }
+
+        /// <summary>
+        /// Suggestions for the word at the caret, and the signature of the command being typed.
+        /// </summary>
+        public static SuggestionSet Suggest(string line, int caret) {
+            suggestions ??= new SuggestionEngine(Registry);
+            return suggestions.Suggest(line, caret);
         }
 
         /// <summary>
@@ -49,6 +58,7 @@ namespace TentmanStudios.DevConsole {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() {
             executor = null;
+            suggestions = null;
             CustomResolvers.Clear();
             Output = null;
         }

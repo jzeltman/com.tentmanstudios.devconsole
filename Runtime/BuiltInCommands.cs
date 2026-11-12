@@ -4,7 +4,7 @@ using System.Text;
 namespace TentmanStudios.DevConsole {
     internal static class BuiltInCommands {
         [Command("help", "Shows a command's usage and description.")]
-        private static string Help(string command) {
+        private static string Help([Suggest(typeof(CommandNameSuggestions))] string command) {
             if (!DevConsole.Registry.TryGet(command, out var info)) {
                 throw new CommandInputException($"Unknown command '{command}'. Run 'commands' to list them.");
             }

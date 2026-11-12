@@ -36,6 +36,28 @@ namespace TentmanStudios.DevConsole {
 
         public string Location => $"{DeclaringType?.FullName}.{Method.Name}";
 
+        /// <summary>
+        /// The parameter that the argument at this zero-based position fills. Every argument past
+        /// the fixed parameters goes to a params array; otherwise there is no such parameter.
+        /// </summary>
+        public bool TryGetParameterForArgument(int argumentIndex, out ParameterInfo parameter, out Type valueType) {
+            parameter = null;
+            valueType = null;
+            if (argumentIndex < 0 || Parameters.Length == 0) return false;
+
+            var lastIndex = Parameters.Length - 1;
+            if (argumentIndex >= lastIndex && HasParamsArray) {
+                parameter = Parameters[lastIndex];
+                valueType = parameter.ParameterType.GetElementType();
+                return true;
+            }
+
+            if (argumentIndex > lastIndex) return false;
+            parameter = Parameters[argumentIndex];
+            valueType = parameter.ParameterType;
+            return true;
+        }
+
         public static string DescribeParameter(ParameterInfo parameter, bool isParams) {
             var type = isParams ? parameter.ParameterType.GetElementType() : parameter.ParameterType;
             var core = $"{parameter.Name}:{TypeNames.Friendly(type)}";

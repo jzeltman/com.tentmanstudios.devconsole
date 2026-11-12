@@ -66,6 +66,41 @@ namespace TentmanStudios.DevConsole.Tests {
         private static string Alias() => "alias";
     }
 
+    internal sealed class FruitSource : ISuggestionSource {
+        public IEnumerable<string> GetSuggestions(SuggestionContext context) {
+            return new[] { "Apple", "Blood Orange", "Banana", "Apple" };
+        }
+    }
+
+    internal sealed class ThrowingSource : ISuggestionSource {
+        public IEnumerable<string> GetSuggestions(SuggestionContext context) {
+            throw new InvalidOperationException("source boom");
+        }
+    }
+
+    internal abstract class AbstractSource : ISuggestionSource {
+        public abstract IEnumerable<string> GetSuggestions(SuggestionContext context);
+    }
+
+    internal static class SuggestCommands {
+        [Command("test.fruit")]
+        private static string Fruit([Suggest(typeof(FruitSource))] string fruit, bool ripe = true) => fruit;
+
+        [Command("test.throwing")]
+        private static void Throwing([Suggest(typeof(ThrowingSource))] string value) {
+        }
+    }
+
+    internal static class BadSuggestCommands {
+        [Command("bad.suggest-type")]
+        private static void NotASource([Suggest(typeof(string))] string value) {
+        }
+
+        [Command("bad.suggest-abstract")]
+        private static void Abstract([Suggest(typeof(AbstractSource))] string value) {
+        }
+    }
+
     internal sealed class TestTarget {
         private int count;
 

@@ -102,6 +102,16 @@ namespace TentmanStudios.DevConsole {
                 if (!ArgumentParser.CanParse(type)) {
                     problems.Add($"parameter '{parameter.Name}' has unsupported type {TypeNames.Friendly(parameter.ParameterType)}.");
                 }
+
+                var suggest = parameter.GetCustomAttribute<SuggestAttribute>();
+                if (suggest != null) {
+                    var source = suggest.SourceType;
+                    if (!typeof(ISuggestionSource).IsAssignableFrom(source)) {
+                        problems.Add($"parameter '{parameter.Name}' suggests from {source.Name}, which doesn't implement ISuggestionSource.");
+                    } else if (source.IsAbstract || source.GetConstructor(Type.EmptyTypes) == null) {
+                        problems.Add($"parameter '{parameter.Name}' suggests from {source.Name}, which needs a public parameterless constructor.");
+                    }
+                }
             }
 
             return problems;

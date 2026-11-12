@@ -8,7 +8,15 @@ namespace TentmanStudios.DevConsole {
     /// </summary>
     public static class CommandTokenizer {
         public static List<CommandToken> Tokenize(string line) {
-            return Tokenize(line, false);
+            return Tokenize(line, false, false);
+        }
+
+        /// <summary>
+        /// Like Tokenize, but an unclosed quote or bracket becomes a token running to the end of
+        /// the line instead of an error. Used while the user is still typing.
+        /// </summary>
+        public static List<CommandToken> TokenizePartial(string line) {
+            return Tokenize(line, false, true);
         }
 
         /// <summary>
@@ -16,7 +24,7 @@ namespace TentmanStudios.DevConsole {
         /// </summary>
         public static List<CommandToken> SplitGroup(CommandToken group) {
             var inner = group.Text.Substring(1, group.Text.Length - 2);
-            var elements = Tokenize(inner, true);
+            var elements = Tokenize(inner, true, false);
             for (var i = 0; i < elements.Count; i++) {
                 var e = elements[i];
                 elements[i] = new CommandToken(e.Text, e.IsQuoted, group.Start + 1 + e.Start, group.Start + 1 + e.End);
@@ -25,7 +33,7 @@ namespace TentmanStudios.DevConsole {
             return elements;
         }
 
-        private static List<CommandToken> Tokenize(string line, bool commaSeparates) {
+        private static List<CommandToken> Tokenize(string line, bool commaSeparates, bool lenient) {
             var tokens = new List<CommandToken>();
             if (string.IsNullOrEmpty(line)) return tokens;
 
@@ -38,9 +46,9 @@ namespace TentmanStudios.DevConsole {
 
                 var start = i;
                 if (line[i] == '"') {
-                    tokens.Add(ReadQuoted(line, ref i, start));
+                    tokens.Add(ReadQuoted(line, ref i, start, lenient));
                 } else if (line[i] == '[' || line[i] == '(') {
-                    tokens.Add(ReadGroup(line, ref i, start));
+                    tokens.Add(ReadGroup(line, ref i, start, lenient));
                 } else {
                     while (i < line.Length && !IsSeparator(line[i], commaSeparates)) i++;
                     tokens.Add(new CommandToken(line.Substring(start, i - start), false, start, i));
@@ -71,7 +79,7 @@ namespace TentmanStudios.DevConsole {
             return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
         }
 
-        private static CommandToken ReadQuoted(string line, ref int i, int start) {
+        private static CommandToken ReadQuoted(string line, ref int i, int start, bool lenient) {
             var text = new StringBuilder();
             i++;
             while (i < line.Length) {
@@ -91,10 +99,11 @@ namespace TentmanStudios.DevConsole {
                 i++;
             }
 
+            if (lenient) return new CommandToken(text.ToString(), true, start, i);
             throw new CommandInputException($"Missing closing quote for the text starting at character {start + 1}.");
         }
 
-        private static CommandToken ReadGroup(string line, ref int i, int start) {
+        private static CommandToken ReadGroup(string line, ref int i, int start, bool lenient) {
             var depth = 0;
             var inQuotes = false;
             while (i < line.Length) {
@@ -121,6 +130,7 @@ namespace TentmanStudios.DevConsole {
                 i++;
             }
 
+            if (lenient) return new CommandToken(line.Substring(start, i - start), false, start, i);
             throw new CommandInputException($"Missing closing bracket for the group starting at character {start + 1}.");
         }
     }
