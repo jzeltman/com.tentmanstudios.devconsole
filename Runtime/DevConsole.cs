@@ -16,7 +16,36 @@ namespace TentmanStudios.DevConsole {
         /// </summary>
         public static event Action<ConsoleMessage> Output;
 
+        /// <summary>
+        /// Raised when the console opens or closes. Projects use these to pause gameplay input.
+        /// </summary>
+        public static event Action Opened;
+        public static event Action Closed;
+
         public static CommandRegistry Registry => Executor.Registry;
+
+        /// <summary>
+        /// True while the console UI is showing.
+        /// </summary>
+        public static bool IsOpen => DevConsoleHost.Instance != null && DevConsoleHost.Instance.IsOpen;
+
+        public static void Open() => RequireHost().SetOpen(true);
+
+        public static void Close() => RequireHost().SetOpen(false);
+
+        internal static void RaiseOpenChanged(bool open) {
+            if (open) {
+                Opened?.Invoke();
+            } else {
+                Closed?.Invoke();
+            }
+        }
+
+        private static DevConsoleHost RequireHost() {
+            return DevConsoleHost.Instance != null
+                ? DevConsoleHost.Instance
+                : throw new InvalidOperationException("The Dev Console UI isn't running. It starts in Play mode once its settings are complete.");
+        }
 
         /// <summary>
         /// Runs one command line. Safe to call from Unity CLI eval and playtest drivers.
@@ -61,6 +90,8 @@ namespace TentmanStudios.DevConsole {
             suggestions = null;
             CustomResolvers.Clear();
             Output = null;
+            Opened = null;
+            Closed = null;
         }
     }
 }

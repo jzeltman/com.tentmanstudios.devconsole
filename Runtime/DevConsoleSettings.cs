@@ -24,6 +24,8 @@ namespace TentmanStudios.DevConsole {
 
         [Header("Behaviour")]
         [SerializeField] private OpenOnLogLevel openOnLog = OpenOnLogLevel.Never;
+        [Tooltip("Oldest lines are dropped once the log holds this many.")]
+        [SerializeField, Min(50)] private int maxLogLines = 1000;
 
         [Header("Favourites")]
         [SerializeField] private List<FavouriteCommand> favourites = new();
@@ -35,7 +37,56 @@ namespace TentmanStudios.DevConsole {
         public PanelSettings PanelSettings => panelSettings;
         public InputActionReference ToggleAction => toggleAction;
         public OpenOnLogLevel OpenOnLog => openOnLog;
+        public int MaxLogLines => maxLogLines;
         public IReadOnlyList<FavouriteCommand> Favourites => favourites;
+
+        /// <summary>
+        /// Raised after a favourite is added or removed, so the strip can rebuild.
+        /// </summary>
+        public event System.Action FavouritesChanged;
+
+        /// <summary>
+        /// Adds or replaces a favourite and saves the asset. Editor only: builds keep the list read-only.
+        /// </summary>
+        public void SetFavourite(string label, string command) {
+            RequireEditor();
+            if (string.IsNullOrWhiteSpace(label)) throw new System.ArgumentException("A favourite needs a label.", nameof(label));
+            if (string.IsNullOrWhiteSpace(command)) throw new System.ArgumentException("A favourite needs a command.", nameof(command));
+
+            var index = favourites.FindIndex(f => f != null && f.Label == label);
+            var favourite = new FavouriteCommand(label.Trim(), command.Trim());
+            if (index >= 0) {
+                favourites[index] = favourite;
+            } else {
+                favourites.Add(favourite);
+            }
+
+            SaveFavourites();
+        }
+
+        /// <summary>
+        /// Removes a favourite by label and saves the asset. Returns false when there was none. Editor only.
+        /// </summary>
+        public bool RemoveFavourite(string label) {
+            RequireEditor();
+            var removed = favourites.RemoveAll(f => f != null && f.Label == label) > 0;
+            if (removed) SaveFavourites();
+            return removed;
+        }
+
+        private void SaveFavourites() {
+#if UNITY_EDITOR
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.AssetDatabase.SaveAssetIfDirty(this);
+#endif
+            FavouritesChanged?.Invoke();
+        }
+
+        private static void RequireEditor() {
+#if !UNITY_EDITOR
+            throw new System.InvalidOperationException("Favourites can only be changed in the Editor.");
+#endif
+        }
 
         /// <summary>
         /// Finds the project's settings asset, or returns null when none is registered.

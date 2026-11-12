@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="dev-console" class="dev-console" picking-mode="Position">
+        <ui:ScrollView name="favourites" class="dev-console__favourites" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" />
+        <ui:ListView name="log" class="dev-console__log" virtualization-method="DynamicHeight" selection-type="None" show-border="false" />
+        <ui:VisualElement name="input-area" class="dev-console__input-area">
+            <ui:ListView name="suggestions" class="dev-console__suggestions" fixed-item-height="22" selection-type="Single" />
+            <ui:Label name="hint" class="dev-console__hint" enable-rich-text="true" />
+            <ui:VisualElement class="dev-console__input-row">
+                <ui:Label text="&gt;" class="dev-console__prompt" />
+                <ui:TextField name="input" class="dev-console__input" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
