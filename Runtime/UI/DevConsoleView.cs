@@ -16,7 +16,10 @@ namespace TentmanStudios.DevConsole {
         private const string HintVisibleClass = "dev-console__hint--visible";
         private const string FavouritesEmptyClass = "dev-console__favourites--empty";
         private const string LineClass = "dev-console__line";
+        private const string CursorOffClass = "dev-console__input--cursor-off";
         private const int MaxVisibleSuggestions = 8;
+        private const long CursorBlinkMs = 530;
+        private const string Placeholder = "Type a command and press Enter.   Tab completes.   Try  commands  to list them, or  help commands  for usage.";
 
         private static readonly Dictionary<LogLineType, string> LineTypeClasses = new() {
             { LogLineType.Log, null },
@@ -171,13 +174,38 @@ namespace TentmanStudios.DevConsole {
             input.isDelayed = false;
             input.selectAllOnFocus = false;
             input.selectAllOnMouseUp = false;
+            // Shown while the field is empty, even with focus, so a first-time user sees how to start.
+            input.textEdition.placeholder = Placeholder;
+            input.textEdition.hidePlaceholderOnFocus = false;
             input.RegisterValueChangedCallback(_ => input.schedule.Execute(RefreshSuggestions));
             input.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
+            SetUpCursorBlink();
 
             // Keep Tab, arrows and Escape inside the field instead of moving focus or cancelling.
             input.RegisterCallback<NavigationMoveEvent>(Swallow, TrickleDown.TrickleDown);
             input.RegisterCallback<NavigationCancelEvent>(Swallow, TrickleDown.TrickleDown);
             input.RegisterCallback<NavigationSubmitEvent>(Swallow, TrickleDown.TrickleDown);
+        }
+
+        /// <summary>
+        /// UI Toolkit draws a steady cursor at runtime; hide it every other tick while focused.
+        /// Typing restarts the cycle so the cursor stays visible while keys are pressed.
+        /// </summary>
+        private void SetUpCursorBlink() {
+            input.schedule.Execute(() => {
+                if (HasFocus()) {
+                    input.ToggleInClassList(CursorOffClass);
+                } else {
+                    input.RemoveFromClassList(CursorOffClass);
+                }
+            }).Every(CursorBlinkMs);
+            input.RegisterCallback<KeyDownEvent>(_ => input.RemoveFromClassList(CursorOffClass), TrickleDown.TrickleDown);
+            input.RegisterCallback<FocusInEvent>(_ => input.RemoveFromClassList(CursorOffClass));
+        }
+
+        private bool HasFocus() {
+            var focused = input.focusController?.focusedElement as VisualElement;
+            return focused != null && (focused == input || input.Contains(focused));
         }
 
         private void OnKeyDown(KeyDownEvent evt) {
@@ -236,9 +264,7 @@ namespace TentmanStudios.DevConsole {
             }
 
             // An unfocused field reports caret 0; treat text set from code as typed up to its end.
-            var focused = input.focusController?.focusedElement as VisualElement;
-            var hasFocus = focused != null && (focused == input || input.Contains(focused));
-            var caret = hasFocus ? input.cursorIndex : text.Length;
+            var caret = HasFocus() ? input.cursorIndex : text.Length;
             suggestions = DevConsole.Suggest(text, caret);
             ShowHint(suggestions);
 

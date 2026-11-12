@@ -172,6 +172,12 @@
 .dev-console__input {
     flex-grow: 1;
     margin: 0;
+    --unity-cursor-color: var(--dc-accent);
+}
+
+/* The view toggles this while the field has focus, so the cursor blinks. */
+.dev-console__input--cursor-off {
+    --unity-cursor-color: rgba(0, 0, 0, 0);
 }
 
 .dev-console__input > .unity-text-field__input {
@@ -179,4 +185,10 @@
     border-width: 0;
     color: var(--dc-text);
     font-size: var(--dc-font-size);
+}
+
+/* After the input rule above, which would otherwise win on order. */
+.dev-console__input > .unity-base-text-field__input--placeholder {
+    color: var(--dc-muted);
+    -unity-font-style: italic;
 }
