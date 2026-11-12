@@ -1,0 +1,13 @@
+{
+  "name": "com.tentmanstudios.devconsole",
+  "version": "0.1.0",
+  "displayName": "Dev Console",
+  "description": "UI Toolkit debug console with attribute commands, argument suggestions and a favourites strip. Compiled only in the Editor and in builds that define DEV_CONSOLE.",
+  "unity": "6000.0",
+  "author": {
+    "name": "Tentman Studios"
+  },
+  "dependencies": {
+    "com.unity.inputsystem": "1.11.0"
+  }
+}

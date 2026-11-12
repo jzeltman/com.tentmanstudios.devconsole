@@ -1,0 +1,19 @@
+{
+    "name": "TentmanStudios.DevConsole.Editor",
+    "rootNamespace": "TentmanStudios.DevConsole.Editor",
+    "references": [
+        "TentmanStudios.DevConsole.Attributes",
+        "TentmanStudios.DevConsole"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

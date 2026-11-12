@@ -1,0 +1,19 @@
+{
+    "name": "TentmanStudios.DevConsole",
+    "rootNamespace": "TentmanStudios.DevConsole",
+    "references": [
+        "TentmanStudios.DevConsole.Attributes",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_EDITOR || DEV_CONSOLE"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
