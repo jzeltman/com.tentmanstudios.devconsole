@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using UnityEngine.Scripting;
 
 namespace TentmanStudios.DevConsole {
     /// <summary>
@@ -8,7 +9,7 @@ namespace TentmanStudios.DevConsole {
     /// </summary>
     [Conditional("UNITY_EDITOR"), Conditional(DevConsoleDefines.Symbol)]
     [AttributeUsage(AttributeTargets.Parameter, AllowMultiple = false, Inherited = false)]
-    public sealed class SuggestAttribute : Attribute {
+    public sealed class SuggestAttribute : PreserveAttribute {
         public Type SourceType { get; }
 
         public SuggestAttribute(Type sourceType) {
