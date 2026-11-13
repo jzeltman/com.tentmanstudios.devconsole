@@ -44,7 +44,6 @@ namespace TentmanStudios.DevConsole {
 
         private SuggestionSet suggestions = SuggestionSet.Empty;
         private bool scrollPending;
-        private bool recallingHistory;
 
         /// <summary>
         /// Raised when the user asks to close from inside the console (Escape with no suggestions showing).
@@ -183,8 +182,7 @@ namespace TentmanStudios.DevConsole {
             input.textEdition.placeholder = Placeholder;
             input.textEdition.hidePlaceholderOnFocus = false;
             input.RegisterValueChangedCallback(_ => {
-                // A recalled line stays as it is until edited; editing it ends history browsing.
-                if (recallingHistory) return;
+                // Recalled lines are set without notify, so any change here is an edit and ends history browsing.
                 history.ResetBrowsing();
                 input.schedule.Execute(RefreshSuggestions);
             });
@@ -278,13 +276,9 @@ namespace TentmanStudios.DevConsole {
         }
 
         private void Recall(string line) {
-            recallingHistory = true;
-            try {
-                input.value = line;
-            } finally {
-                recallingHistory = false;
-            }
-
+            // The field's change event is queued until the key event ends, so a guard flag would already be
+            // cleared by then; skip the event instead, so recalling is not treated as an edit.
+            input.SetValueWithoutNotify(line);
             HideSuggestions();
             input.SelectRange(line.Length, line.Length);
         }
