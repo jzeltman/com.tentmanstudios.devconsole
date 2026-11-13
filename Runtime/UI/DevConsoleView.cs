@@ -18,6 +18,7 @@ namespace TentmanStudios.DevConsole {
         private const string LineClass = "dev-console__line";
         private const string CursorOffClass = "dev-console__input--cursor-off";
         private const int MaxVisibleSuggestions = 8;
+        private const int HistorySize = 10;
         private const long CursorBlinkMs = 530;
         private const string Placeholder = "Type a command and press Enter.   Tab completes.   Try  commands  to list them, or  help commands  for usage.";
 
@@ -39,9 +40,11 @@ namespace TentmanStudios.DevConsole {
         private readonly TextField input;
         private readonly List<LogLine> lines = new();
         private readonly Func<bool> isToggleKeyEvent;
+        private readonly CommandHistory history = new(HistorySize);
 
         private SuggestionSet suggestions = SuggestionSet.Empty;
         private bool scrollPending;
+        private bool recallingHistory;
 
         /// <summary>
         /// Raised when the user asks to close from inside the console (Escape with no suggestions showing).
@@ -51,6 +54,7 @@ namespace TentmanStudios.DevConsole {
         public bool IsOpen => container.ClassListContains(OpenClass);
         public IReadOnlyList<LogLine> Lines => lines;
         public string InputText => input.value;
+        public IReadOnlyList<string> History => history.Entries;
 
         /// <param name="isToggleKeyEvent">True while the toggle key's own keystroke is being delivered, so it isn't typed into the field.</param>
         public DevConsoleView(VisualElement root, DevConsoleSettings settings, Func<bool> isToggleKeyEvent) {
@@ -115,6 +119,7 @@ namespace TentmanStudios.DevConsole {
         public void Run(string line) {
             if (string.IsNullOrWhiteSpace(line)) return;
 
+            history.Add(line);
             AddLine(new LogLine("> " + line, LogLineType.Command, false));
             var result = DevConsole.Execute(line);
             if (result.Message == null) return;
@@ -177,7 +182,12 @@ namespace TentmanStudios.DevConsole {
             // Shown while the field is empty, even with focus, so a first-time user sees how to start.
             input.textEdition.placeholder = Placeholder;
             input.textEdition.hidePlaceholderOnFocus = false;
-            input.RegisterValueChangedCallback(_ => input.schedule.Execute(RefreshSuggestions));
+            input.RegisterValueChangedCallback(_ => {
+                // A recalled line stays as it is until edited; editing it ends history browsing.
+                if (recallingHistory) return;
+                history.ResetBrowsing();
+                input.schedule.Execute(RefreshSuggestions);
+            });
             input.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
             SetUpCursorBlink();
 
@@ -224,15 +234,26 @@ namespace TentmanStudios.DevConsole {
                     Swallow(evt);
                     if (suggestions.Items.Count > 0) Accept(Mathf.Max(0, suggestionList.selectedIndex));
                     return;
+                // Up/Down move through suggestions while the popup shows; otherwise they browse history.
                 case KeyCode.UpArrow:
-                    if (!SuggestionsVisible) return;
-                    Swallow(evt);
-                    MoveSelection(-1);
+                    if (SuggestionsVisible) {
+                        Swallow(evt);
+                        MoveSelection(-1);
+                    } else if (history.TryOlder(input.value, out var older)) {
+                        Swallow(evt);
+                        Recall(older);
+                    }
+
                     return;
                 case KeyCode.DownArrow:
-                    if (!SuggestionsVisible) return;
-                    Swallow(evt);
-                    MoveSelection(1);
+                    if (SuggestionsVisible) {
+                        Swallow(evt);
+                        MoveSelection(1);
+                    } else if (history.TryNewer(out var newer)) {
+                        Swallow(evt);
+                        Recall(newer);
+                    }
+
                     return;
                 case KeyCode.Escape:
                     Swallow(evt);
@@ -254,6 +275,18 @@ namespace TentmanStudios.DevConsole {
             input.value = string.Empty;
             HideSuggestions();
             Run(line);
+        }
+
+        private void Recall(string line) {
+            recallingHistory = true;
+            try {
+                input.value = line;
+            } finally {
+                recallingHistory = false;
+            }
+
+            HideSuggestions();
+            input.SelectRange(line.Length, line.Length);
         }
 
         private void RefreshSuggestions() {
