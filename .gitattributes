@@ -1,0 +1,10 @@
+* text=auto
+*.cs        text diff=csharp
+*.uxml      text
+*.uss       text
+*.tss       text
+*.md        text
+*.json      text eol=lf
+*.asmdef    text eol=lf
+*.meta      text eol=lf
+*.asset     text eol=lf merge=unityyamlmerge
