@@ -104,6 +104,7 @@ public static void Load([Suggest(typeof(LevelNameSuggestions))] string name) { }
 
 - Return every valid value. The console filters them against what's been typed.
 - `context.PreviousArguments` lets one argument narrow the suggestions for the next.
+- Implement `IDescribedSuggestionSource` instead to add a short detail beside each value in the popup, such as its range or default: `string Describe(string value, SuggestionContext context)`.
 
 ## Runtime API
 

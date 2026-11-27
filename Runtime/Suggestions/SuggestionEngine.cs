@@ -79,6 +79,7 @@ namespace TentmanStudios.DevConsole {
         private List<Suggestion> SuggestValues(SuggestionContext context, Type valueType) {
             var values = CandidateValues(context, valueType);
             var needle = context.Typed ?? string.Empty;
+            var describer = DescriberFor(context);
             return values
                 .Where(v => !string.IsNullOrEmpty(v))
                 .Distinct(StringComparer.Ordinal)
@@ -86,8 +87,33 @@ namespace TentmanStudios.DevConsole {
                 .Where(m => m.score != NoMatch)
                 .OrderBy(m => m.score)
                 .ThenBy(m => m.order)
-                .Select(m => new Suggestion(m.value, CommandTokenizer.Quote(m.value), null, SuggestionKind.Value))
+                .Select(m => new Suggestion(m.value, CommandTokenizer.Quote(m.value), Describe(describer, m.value, context), SuggestionKind.Value))
                 .ToList();
+        }
+
+        private IDescribedSuggestionSource DescriberFor(SuggestionContext context) {
+            var suggest = context.Parameter.GetCustomAttribute<SuggestAttribute>();
+            if (suggest == null || !typeof(IDescribedSuggestionSource).IsAssignableFrom(suggest.SourceType)) return null;
+            if (!sources.TryGetValue(suggest.SourceType, out var source)) {
+                try {
+                    source = (ISuggestionSource)Activator.CreateInstance(suggest.SourceType);
+                    sources[suggest.SourceType] = source;
+                } catch (Exception) {
+                    return null;
+                }
+            }
+
+            return source as IDescribedSuggestionSource;
+        }
+
+        private static string Describe(IDescribedSuggestionSource describer, string value, SuggestionContext context) {
+            if (describer == null) return null;
+            try {
+                return describer.Describe(value, context);
+            } catch (Exception e) {
+                UnityEngine.Debug.LogException(e);
+                return null;
+            }
         }
 
         private IEnumerable<string> CandidateValues(SuggestionContext context, Type valueType) {
