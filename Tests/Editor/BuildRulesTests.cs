@@ -25,6 +25,28 @@ namespace TentmanStudios.DevConsole.Tests {
         }
 
         [Test]
+        public void Verify_AttributeScriptsInBuildWithoutConsole_AreAllowed() {
+            var problems = DevConsoleBuildRules.Verify(false, false, new[] {
+                "Packages/com.tentmanstudios.devconsole/Attributes/CommandAttribute.cs",
+                "Packages/com.tentmanstudios.devconsole/Attributes/SuggestAttribute.cs",
+                "Packages/com.tentmanstudios.devconsole/Attributes/DevConsoleDefines.cs"
+            }, SettingsPath);
+
+            Assert.That(problems, Is.Empty);
+        }
+
+        [Test]
+        public void Verify_ConsoleAssetBesideAttributeScripts_IsStillAProblem() {
+            var problems = DevConsoleBuildRules.Verify(false, false, new[] {
+                "Packages/com.tentmanstudios.devconsole/Attributes/CommandAttribute.cs",
+                "Packages/com.tentmanstudios.devconsole/Runtime/DevConsole.cs"
+            }, SettingsPath);
+
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.Contain("Runtime/DevConsole.cs").And.Not.Contain("CommandAttribute.cs"));
+        }
+
+        [Test]
         public void Verify_AssemblyDisagreeingWithDefine_IsAProblem() {
             Assert.That(DevConsoleBuildRules.Verify(true, false, null, SettingsPath), Has.Count.EqualTo(1));
             Assert.That(DevConsoleBuildRules.Verify(false, true, null, SettingsPath), Has.Count.EqualTo(1));

@@ -11,6 +11,12 @@ namespace TentmanStudios.DevConsole.Editor {
         public const string ConsoleAssemblyFile = "TentmanStudios.DevConsole.dll";
         public const string PackagePath = "Packages/com.tentmanstudios.devconsole/";
 
+        /// <summary>
+        /// The attributes assembly has no define constraint, so game code can use [Command] in any build.
+        /// Its scripts are expected in builds without the console.
+        /// </summary>
+        public const string AttributesPath = PackagePath + "Attributes/";
+
         public static bool ShouldIncludeConsole(IEnumerable<string> buildDefines) {
             return ScriptingDefineList.Contains(buildDefines, DevConsoleDefines.Symbol);
         }
@@ -36,13 +42,18 @@ namespace TentmanStudios.DevConsole.Editor {
             if (!expectConsole && packedAssetPaths != null) {
                 var leaked = packedAssetPaths
                     .Where(p => !string.IsNullOrEmpty(p))
-                    .Where(p => p.StartsWith(PackagePath, StringComparison.OrdinalIgnoreCase) || (!string.IsNullOrEmpty(settingsAssetPath) && p == settingsAssetPath))
+                    .Where(p => IsConsoleAsset(p) || (!string.IsNullOrEmpty(settingsAssetPath) && p == settingsAssetPath))
                     .Distinct()
                     .ToList();
                 if (leaked.Count > 0) problems.Add($"Console assets were packed into a build without {DevConsoleDefines.Symbol}: {string.Join(", ", leaked)}");
             }
 
             return problems;
+        }
+
+        private static bool IsConsoleAsset(string path) {
+            return path.StartsWith(PackagePath, StringComparison.OrdinalIgnoreCase)
+                && !path.StartsWith(AttributesPath, StringComparison.OrdinalIgnoreCase);
         }
     }
 }
